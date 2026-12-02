@@ -1,0 +1,161 @@
+{
+  "meta": { "title": "Ditinggal", "version": 1, "player": "Kamu" },
+  "characters": {
+    "Kamu": { "role": "Karakter utama (tanpa nama tetap)" },
+    "Mira": { "role": "Suara di radio" },
+    "Dr. Arga": { "role": "Antagonis utama" },
+    "Narasi": { "role": "Teks layar" },
+    "Petugas": { "role": "Petugas evakuasi" }
+  },
+  "chapters": [
+    {
+      "id": 1, "title": "Kota yang Kosong",
+      "levels": [
+        { "level": 1, "name": "Bangun", "cutscene": true,
+          "before": [
+            { "who": "Narasi", "text": "Sirene sudah berhenti. Kota ini terlalu sunyi." },
+            { "who": "Kamu", "text": "Halo? Ada orang?" },
+            { "who": "Mira", "text": "...kamu dengar aku? Jangan bergerak dulu. Di dekatmu ada pedang, ambil." }
+          ],
+          "after": [
+            { "who": "Mira", "text": "Bagus. Kota sudah dievakuasi semalam, semua orang menuju dermaga. Kamu harus menyusul sebelum kapal terakhir pergi." }
+          ] },
+        { "level": 2, "name": "Jalan Raya",
+          "before": [ { "who": "Mira", "text": "Hindari jalan besar kalau bisa. Zombie berkumpul di tempat ramai." } ],
+          "after": [ { "who": "Kamu", "text": "Mejanya masih berantakan. Mereka pergi terburu-buru." } ],
+          "clue": { "id": "clue1", "title": "Daftar warga", "text": "Daftar nama warga yang dicoret satu per satu." } },
+        { "level": 3, "name": "Taman Kota",
+          "before": [ { "who": "Mira", "text": "Taman itu tempat terakhir warga berkumpul. Hati-hati, jangan banyak berhenti." } ],
+          "after": [
+            { "who": "Kamu", "text": "Namaku tidak ada. Kenapa namaku tidak ada?" },
+            { "who": "Mira", "text": "...kita bicarakan nanti. Lanjut jalan." }
+          ] }
+      ]
+    },
+    {
+      "id": 2, "title": "Jejak Evakuasi",
+      "levels": [
+        { "level": 4, "name": "Pusat Perbelanjaan",
+          "before": [ { "who": "Mira", "text": "Toko-toko itu masih punya persediaan. Ambil apa yang bisa membantu." } ],
+          "after": [
+            { "who": "Narasi", "text": "Rekaman pengumuman: Seluruh warga diminta menuju dermaga. Daftar sudah final." },
+            { "who": "Kamu", "text": "Daftar final... jadi memang ada yang tidak boleh ikut." }
+          ] },
+        { "level": 5, "name": "Stasiun", "boss": "Petugas Evakuasi",
+          "before": [
+            { "who": "Kamu", "text": "Pak, tolong, aku tertinggal!" },
+            { "who": "Mira", "text": "Jangan dekati dia! Dia sudah terinfeksi!" }
+          ],
+          "after": [
+            { "who": "Kamu", "text": "Proyek Pulau? Mira, kamu tahu sesuatu?" },
+            { "who": "Mira", "text": "Aku... nanti kujelaskan." }
+          ],
+          "clue": { "id": "clue2", "title": "Kartu akses lama", "text": "Kartu bertuliskan: Proyek Pulau — Akses Terbatas." } },
+        { "level": 6, "name": "Rumah Sakit",
+          "before": [ { "who": "Mira", "text": "Tempat ini penuh zombie. Mereka dulu pasien yang tidak sempat dievakuasi." } ],
+          "after": [
+            { "who": "Narasi", "text": "Catatan dokter: Gejala muncul bersamaan di seluruh kota. Ini bukan penyakit biasa." },
+            { "who": "Kamu", "text": "Bukan penyakit biasa... jadi ada yang sengaja?" }
+          ] }
+      ]
+    },
+    {
+      "id": 3, "title": "Wabah Bukan Kebetulan",
+      "levels": [
+        { "level": 7, "name": "Kantor Pemerintah",
+          "before": [ { "who": "Mira", "text": "Kita hampir sampai dermaga. Tinggal dua distrik lagi." } ],
+          "after": [
+            { "who": "Narasi", "text": "Email di komputer: Lepaskan sampel di kota. Pulau akan aman." },
+            { "who": "Kamu", "text": "Mira... ini apa?" },
+            { "who": "Mira", "text": "..." }
+          ] },
+        { "level": 8, "name": "Menara Kota", "boss": "Kepala Keamanan",
+          "before": [
+            { "who": "Mira", "text": "Aku salah satu peneliti di pulau. Aku tidak tahu mereka akan melepaskannya di sini. Aku sendiri baru tahu semalam." }
+          ],
+          "choice": {
+            "id": "trust_mira",
+            "options": [
+              { "label": "Aku percaya kamu", "set": { "trust": true } },
+              { "label": "Kamu berbohong", "set": { "trust": false } }
+            ]
+          },
+          "after": [],
+          "clue": { "id": "clue3", "title": "Peta pelabuhan", "text": "Jalur menuju dermaga." } },
+        { "level": 9, "name": "Jalan Menuju Dermaga",
+          "before": [ { "who": "Mira", "text": "Maaf aku menyembunyikannya. Tapi satu hal benar: kapal terakhir masih menunggu." } ],
+          "beforeIf": {
+            "trust": false,
+            "lines": [ { "who": "Mira", "text": "Kamu boleh tidak percaya padaku. Tapi satu hal benar: kapal terakhir masih menunggu." } ]
+          },
+          "after": [
+            { "who": "Narasi", "text": "Di kejauhan terdengar peluit kapal." },
+            { "who": "Kamu", "text": "Itu dia!" },
+            { "who": "Mira", "text": "Cepat! Berlari!" }
+          ] }
+      ]
+    },
+    {
+      "id": 4, "title": "Dermaga",
+      "levels": [
+        { "level": 10, "name": "Dermaga", "waves": 1, "cutscene": true,
+          "before": [
+            { "who": "Kamu", "text": "Tunggu! Tunggu aku!" },
+            { "who": "Mira", "text": "Terlalu jauh... Bertahan di sana, aku coba hubungi mereka." }
+          ],
+          "after": [
+            { "who": "Narasi", "text": "Air dingin menelan semuanya." },
+            { "who": "Mira", "text": "...jangan menyerah... ikuti sinyal... pulau..." }
+          ] }
+      ]
+    },
+    {
+      "id": 5, "title": "Pulau",
+      "levels": [
+        { "level": 11, "name": "Pantai", "cutscene": true,
+          "before": [
+            { "who": "Kamu", "text": "Di mana ini?" },
+            { "who": "Mira", "text": "Kamu selamat... dengarkan, kamu sekarang di pulau penelitian." }
+          ],
+          "after": [] },
+        { "level": 12, "name": "Hutan",
+          "before": [ { "who": "Mira", "text": "Zombie di sini berbeda. Mereka hasil percobaan awal, lebih kuat." } ],
+          "after": [ { "who": "Narasi", "text": "Jurnal peneliti: Subjek 12 menunjukkan perubahan cepat." } ] },
+        { "level": 13, "name": "Laboratorium Luar", "boss": "Peneliti Terinfeksi",
+          "before": [ { "who": "Mira", "text": "Dia dulu rekan kerjaku. Maaf... tolong jangan ragu." } ],
+          "after": [ { "who": "Mira", "text": "Tinggal satu pintu lagi." } ],
+          "clue": { "id": "clue_key", "title": "Kunci akses", "text": "Kunci menuju pusat penelitian." } },
+        { "level": 14, "name": "Lorong Rahasia",
+          "before": [
+            { "who": "Kamu", "text": "Dari tadi kamu tahu jalan ini. Kamu masih menyembunyikan apa lagi?" },
+            { "who": "Mira", "text": "Aku bukan hanya peneliti. Aku yang menulis penawarnya." }
+          ],
+          "after": [] },
+        { "level": 15, "name": "Pusat Penelitian", "boss": "Dr. Arga",
+          "before": [
+            { "who": "Dr. Arga", "text": "Akhirnya sampai juga. Kota itu korban yang perlu. Dunia lebih baik tanpa mereka yang lemah." },
+            { "who": "Kamu", "text": "Namaku dihapus dari daftar karena aku bisa membuktikan semuanya, kan?" },
+            { "who": "Dr. Arga", "text": "Kamu lebih pintar dari dugaanku." }
+          ],
+          "after": [],
+          "choice": {
+            "id": "final",
+            "options": [
+              { "label": "Hancurkan pusat penelitian", "ending": "sunyi" },
+              { "label": "Bawa penawar dan data keluar pulau", "ending": "harapan", "requires": { "trust": true } }
+            ]
+          } }
+      ]
+    }
+  ],
+  "endings": {
+    "sunyi": {
+      "title": "Akhir Sunyi",
+      "summary": "Semua sampel dan data penawar musnah. Wabah berhenti menyebar, tapi tidak ada yang sembuh. Kamu dan Mira pergi naik perahu kecil; dunia selamat, tapi korban tetap korban."
+    },
+    "harapan": {
+      "title": "Akhir Harapan",
+      "summary": "Kamu menahan zombie terakhir sementara Mira menyiapkan penawar (ada risiko Mira terinfeksi). Penawar disebarkan, kota perlahan pulih, dan namamu dicatat lagi di daftar warga."
+    }
+  }
+}
