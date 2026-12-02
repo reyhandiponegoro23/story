@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zombie Invasion: Ditinggal</title>
+<style>
+  html,body{margin:0;height:100%;background:#07090d;color:#e8f0ff;font-family:system-ui,sans-serif}
+  #wrap{position:relative;max-width:800px;margin:0 auto;top:50%;transform:translateY(-50%)}
+  canvas{width:100%;aspect-ratio:5/3;display:block;background:#0b0e14;touch-action:none;border:2px solid #234}
+  #ui{position:absolute;inset:0;display:none;background:rgba(5,8,14,.88);text-align:center;padding:6%;box-sizing:border-box;overflow:auto}
+  #ui h1{margin:.2em 0;font-size:clamp(20px,5vw,34px);color:#7cf}
+  #ui p{max-width:520px;margin:.6em auto;line-height:1.5}
+  #ui button{display:block;margin:10px auto;padding:10px 18px;min-width:220px;font-size:16px;color:#e8f0ff;background:#123;border:2px solid #7cf;border-radius:8px;cursor:pointer}
+  #ui button:disabled{opacity:.4;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="800" height="480"></canvas><div id="ui"></div></div>
+<script type="module">
+let StoryEngine, showDialog, S;
+const cv = document.getElementById('c'), g = cv.getContext('2d'), ui = document.getElementById('ui');
+const W = 800, H = 480;
+let mode = 'menu', n = 1, lv = null, P, Z = [], wave = 0, waves = 1, bossDone = false, hold = 0, spawnT = 0,
+    atkT = 0, swing = 0, toast = '', toastT = 0, last = 0;
+const keys = {}, ptr = {down: false, x: 0, y: 0};
+
+// ---------- UI ----------
+function panel(html, btns = []) {
+  ui.innerHTML = html; ui.style.display = 'block';
+  btns.forEach(([t, fn, dis]) => {
+    const b = document.createElement('button');
+    b.textContent = t; b.disabled = !!dis;
+    b.onclick = () => { ui.style.display = 'none'; fn(); };
+    ui.appendChild(b);
+  });
+}
+function say(t) { toast = t; toastT = 3; }
+
+function menu() {
+  mode = 'menu';
+  const can = S.state.level > 1 && !S.state.ending;
+  panel('<h1>DITINGGAL</h1><p>Zombie Invasion: Story</p><p>Gerak: WASD / panah, atau tahan jari/mouse. Pedang menyerang otomatis zombie yang dekat.</p>', [
+    ['Mulai Baru', () => { S.reset(); startLevel(1); }],
+    ['Lanjutkan (Lv ' + S.state.level + ')', () => startLevel(S.state.level), !can]
+  ]);
+}
+
+function choose(level, cb) {
+  const c = S.choiceFor(level);
+  const q = level === 8 ? 'Apa yang kamu katakan pada Mira?' : 'Pilih akhirmu.';
+  panel('<h1>Pilihan</h1><p>' + q + '</p>', c.options.map((o, i) =>
+    [o.label + (o.locked ? ' (terkunci)' : ''), () => cb(S.choose(level, i)), o.locked]));
+}
+
+// ---------- Alur level ----------
+function startLevel(level) {
+  n = level; lv = S.getLevel(n); mode = 'idle';
+  showDialog(S.lines(n, 'before'), () => {
+    if (n === 8) choose(8, () => fight()); else fight();
+  });
+}
+
+function fight() {
+  waves = lv.cutscene ? 1 : (lv.waves || 2);
+  wave = 0; bossDone = !lv.boss; hold = 0;
+  P = {x: W / 2, y: H / 2, hp: 100, iv: 0};
+  Z = []; spawnWave(); mode = 'play';
+}
+
+function spawn(boss) {
+  const side = Math.random() * 4 | 0, r = Math.random();
+  const x = side < 2 ? r * W : (side === 2 ? -20 : W + 20), y = side < 2 ? (side ? H + 20 : -20) : r * H;
+  Z.push(boss
+    ? {x, y, hp: 12 + n, max: 12 + n, sp: 48, r: 22, boss: true}
+    : {x, y, hp: 2, max: 2, sp: 45 + n * 3, r: 12});
+}
+function spawnWave() { const k = lv.cutscene ? 3 : 3 + (n / 2 | 0); for (let i = 0; i < k; i++) spawn(); wave++; }
+
+function win() {
+  mode = 'idle';
+  const clue = S.collectClue(n);
+  if (clue) say('Petunjuk: ' + clue.title);
+  showDialog(S.lines(n, 'after'), () => {
+    if (n === 15) {
+      choose(15, o => o.ending === 'harapan' ? startHold() : ending());
+    } else { S.completeLevel(n); startLevel(S.state.level); }
+  });
+}
+
+function startHold() { Z = []; P.hp = Math.max(P.hp, 60); hold = 15; spawnT = 0; mode = 'hold'; }
+
+function ending() {
+  mode = 'end';
+  const e = S.getEnding();
+  panel('<h1>' + e.title + '</h1><p>' + e.summary + '</p><p>Tamat. Terima kasih sudah bermain.</p>',
+    [['Main Lagi', () => { S.reset(); menu(); }]]);
+}
+
+function dead() {
+  mode = 'dead';
+  panel('<h1>Kamu Tumbang</h1><p>Mira: ...bangun. Jangan menyerah.</p>', [['Coba Lagi', fight]]);
+}
+
+// ---------- Update ----------
+function update(dt) {
+  if (mode !== 'play' && mode !== 'hold') return;
+  let dx = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+  let dy = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+  if (ptr.down) { const vx = ptr.x - P.x, vy = ptr.y - P.y, d = Math.hypot(vx, vy); if (d > 8) { dx = vx / d; dy = vy / d; } }
+  const m = Math.hypot(dx, dy) || 1;
+  P.x = Math.min(W - 10, Math.max(10, P.x + dx / m * 170 * dt));
+  P.y = Math.min(H - 10, Math.max(10, P.y + dy / m * 170 * dt));
+  P.iv -= dt; atkT -= dt; swing -= dt;
+
+  let hit = false;
+  for (const z of Z) if (Math.hypot(z.x - P.x, z.y - P.y) < 62 + z.r) hit = true;
+  if (hit && atkT <= 0) {
+    atkT = .45; swing = .15;
+    for (const z of Z) {
+      const d = Math.hypot(z.x - P.x, z.y - P.y);
+      if (d < 62 + z.r) { z.hp--; z.x += (z.x - P.x) / d * 24; z.y += (z.y - P.y) / d * 24; }
+    }
+  }
+  for (const z of Z) {
+    const d = Math.hypot(P.x - z.x, P.y - z.y) || 1;
+    z.x += (P.x - z.x) / d * z.sp * dt; z.y += (P.y - z.y) / d * z.sp * dt;
+    if (d < z.r + 10 && P.iv <= 0) { P.hp -= z.boss ? 16 : 8; P.iv = .7; }
+  }
+  Z = Z.filter(z => z.hp > 0);
+  if (P.hp <= 0) return dead();
+
+  if (mode === 'hold') {
+    hold -= dt; spawnT -= dt;
+    if (spawnT <= 0) { spawn(); spawnT = 1.1; }
+    if (hold <= 0) { S.save(); ending(); }
+    return;
+  }
+  if (!Z.length) {
+    if (wave < waves) spawnWave();
+    else if (!bossDone) { bossDone = true; spawn(true); say(lv.boss); }
+    else win();
+  }
+}
+
+// ---------- Draw ----------
+function draw() {
+  g.fillStyle = ['#0b0e14', '#10101a', '#14101a', '#0a1218', '#0c1410', '#101614'][(lv ? lv.chapter.id : 0)] || '#0b0e14';
+  g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(120,200,255,.06)';
+  for (let x = 0; x < W; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  for (let y = 0; y < H; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  if (P && (mode === 'play' || mode === 'hold' || mode === 'idle' || mode === 'dead')) {
+    for (const z of Z) {
+      g.fillStyle = z.boss ? '#c33' : '#4a7'; g.beginPath(); g.arc(z.x, z.y, z.r, 0, 7); g.fill();
+      if (z.boss) { g.fillStyle = '#400'; g.fillRect(z.x - 25, z.y - 34, 50, 5); g.fillStyle = '#f55'; g.fillRect(z.x - 25, z.y - 34, 50 * z.hp / z.max, 5); }
+    }
+    g.globalAlpha = P.iv > 0 && (P.iv * 20 | 0) % 2 ? .4 : 1;
+    g.fillStyle = '#7cf'; g.beginPath(); g.arc(P.x, P.y, 10, 0, 7); g.fill(); g.globalAlpha = 1;
+    if (swing > 0) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(P.x, P.y, 62, 0, 7); g.stroke(); g.lineWidth = 1; }
+    g.fillStyle = '#400'; g.fillRect(10, 10, 160, 10); g.fillStyle = '#4d6'; g.fillRect(10, 10, 160 * Math.max(0, P.hp) / 100, 10);
+    g.fillStyle = '#e8f0ff'; g.font = '14px system-ui';
+    g.fillText('Lv ' + n + ' · ' + lv.name + (mode === 'hold' ? ' · Tahan! ' + Math.ceil(hold) + ' dtk' : ' · Gelombang ' + Math.min(wave, waves) + '/' + waves) + ' · Petunjuk ' + S.state.clues.length, 10, 38);
+  }
+  if (toastT > 0) { g.fillStyle = '#fd7'; g.font = '16px system-ui'; g.textAlign = 'center'; g.fillText(toast, W / 2, 70); g.textAlign = 'left'; }
+}
+
+function loop(t) {
+  const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; toastT -= dt;
+  update(dt); draw(); requestAnimationFrame(loop);
+}
+
+// ---------- Input ----------
+addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault(); });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+function pp(e) { const r = cv.getBoundingClientRect(); ptr.x = (e.clientX - r.left) * W / r.width; ptr.y = (e.clientY - r.top) * H / r.height; }
+cv.addEventListener('pointerdown', e => { ptr.down = true; pp(e); });
+cv.addEventListener('pointermove', pp);
+addEventListener('pointerup', () => { ptr.down = false; });
+
+// ---------- Mulai ----------
+try {
+  ({StoryEngine, showDialog} = await import('./dialog.js'));
+  S = new StoryEngine();
+  await S.load('dialog.json'); menu(); requestAnimationFrame(loop);
+} catch (e) {
+  panel('<h1>Gagal memuat</h1><p>Pastikan dialog.js dan dialog.json ada di folder yang sama dengan index.html.</p><p>Detail: ' + String(e && e.message || e) + '</p>');
+}
+</script>
+</body>
+</html>
